@@ -302,9 +302,14 @@
     .section-item { flex-direction: column; align-items: stretch; text-align: center; gap: 8px; }
     .section-item .sec-actions { justify-content: center; }
   }
+  .fb-status { position: fixed; top: 0; left: 0; right: 0; z-index: 1000; padding: 10px 16px; font-size: 13px; font-weight: 600; text-align: center; display: none; }
+  .fb-status.show { display: block; }
+  .fb-status.error { background: var(--danger); color: #fff; }
+  .fb-status.ok { background: #3a7d44; color: #fff; }
 </style>
 </head>
 <body>
+  <div class="fb-status" id="fbStatus"></div>
   <div id="petals" aria-hidden="true"></div>
   <svg class="sakura-branch tl" viewBox="0 0 200 160" fill="none" aria-hidden="true">
     <path d="M0 10 Q60 40 110 30 Q150 24 190 50" stroke="var(--accent)" stroke-width="2" opacity=".5"/>
@@ -515,6 +520,45 @@
   <div class="toast" id="toast"></div>
 
 <script>
+/* ================= FIREBASE REALTIME DATABASE (REST) ================= */
+var DB_URL = 'https://sakurashop-d5838-default-rtdb.firebaseio.com';
+var DB_READY = false;
+
+function setStatus(msg, type) {
+  var el = document.getElementById('fbStatus');
+  if (!el) return;
+  el.textContent = msg;
+  el.className = 'fb-status ' + (type || '');
+  el.classList.toggle('show', !!msg);
+  if (msg) {
+    clearTimeout(el._t);
+    if (type === 'ok') el._t = setTimeout(function() { el.classList.remove('show'); }, 3000);
+  }
+}
+
+function dbGet(path) {
+  return fetch(DB_URL + '/' + path + '.json')
+    .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+}
+function dbSet(path, value) {
+  return fetch(DB_URL + '/' + path + '.json', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(value)
+  }).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+}
+function dbPatch(path, value) {
+  return fetch(DB_URL + '/' + path + '.json', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(value)
+  }).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+}
+function dbDelete(path) {
+  return fetch(DB_URL + '/' + path + '.json', { method: 'DELETE' })
+    .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+}
+
 /* ================= ЛЕПЕСТКИ ================= */
 (function initPetals() {
   var layer = document.getElementById('petals');
@@ -561,47 +605,23 @@
 })();
 
 /* ================= КОНСТАНТЫ ================= */
-const STORAGE_SECTIONS = 'sakura-sections';
-const STORAGE_PRODUCTS = 'sakura-products';
-const STORAGE_BANNERS = 'sakura-banners';
-const STORAGE_CART = 'sakura-cart';
-const STORAGE_COMMENT = 'sakura-order-comment';
-const STORAGE_CUSTOMER = 'sakura-customer';
 const TG_USERNAME = 'Sakuramngr';
 const ADMIN_PASSWORD = '051126';
+const STORAGE_CART = 'sakura-cart';
+const STORAGE_CUSTOMER = 'sakura-customer';
 
-/* ================= ХРАНИЛИЩЕ ================= */
-const memStore = {};
-function loadJSON(key, fallback) {
-  try {
-    var raw = localStorage.getItem(key);
-    if (raw) { var p = JSON.parse(raw); if (p !== null) return p; }
-  } catch (e) {
-    if (key in memStore) return memStore[key];
-  }
-  return typeof fallback === 'function' ? fallback() : fallback;
-}
-function saveJSON(key, val) {
-  memStore[key] = val;
-  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
-}
-
-let sections = loadJSON(STORAGE_SECTIONS, []);
-if (!Array.isArray(sections)) sections = [];
-
-let products = loadJSON(STORAGE_PRODUCTS, []);
-if (!Array.isArray(products)) products = [];
-
-let banners = loadJSON(STORAGE_BANNERS, []);
-if (!Array.isArray(banners)) banners = [];
-
-let cart = loadJSON(STORAGE_CART, []);
-if (!Array.isArray(cart)) cart = [];
-
-let customer = loadJSON(STORAGE_CUSTOMER, { name: '', phone: '', delivery: 'pickup', address: '' });
-if (!customer || typeof customer !== 'object') customer = { name: '', phone: '', delivery: 'pickup', address: '' };
-
-let activeFilter = 'all';
+/* ================= СОСТОЯНИЕ ================= */
+var sections = [];
+var products = [];
+var banners = [];
+var cart = [];
+var customer = { name: '', phone: '', delivery: 'pickup', address: '' };
+var activeFilter = 'all';
+var editingProduct = null;
+var editingFlavors = {};
+var editingImgData = '';
+var editingBanner = null;
+var editingBannerImg = '';
 
 /* ================= УТИЛИТЫ ================= */
 const $ = function(sel) { return document.querySelector(sel); };
@@ -642,6 +662,37 @@ function sectionName(key) { var s = sections.find(function(x) { return x.key ===
 function productImageHtml(p, svgClass) {
   if (p.img) return '<img src="' + escapeHtml(p.img) + '" alt="' + escapeHtml(p.name) + '" loading="lazy" onerror="this.style.display=\'none\';">';
   return '<svg class="' + (svgClass || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="9" y="3" width="6" height="14" rx="3"/><rect x="10" y="17" width="4" height="4" rx="1"/><line x1="12" y1="7" x2="12" y2="10"/></svg>';
+}
+
+/* ================= ЗАГРУЗКА ДАННЫХ ИЗ БАЗЫ ================= */
+function loadAll() {
+  return Promise.all([
+    dbGet('sections'),
+    dbGet('products'),
+    dbGet('banners')
+  ]).then(function(res) {
+    var sRaw = res[0] || {};
+    var pRaw = res[1] || {};
+    var bRaw = res[2] || {};
+
+    sections = Object.keys(sRaw).map(function(k) {
+      var v = sRaw[k]; return { id: k, key: v.key || k, name: v.name || '', order: v.order || 0 };
+    }).sort(function(a, b) { return (a.order || 0) - (b.order || 0); });
+
+    products = Object.keys(pRaw).map(function(k) {
+      var v = pRaw[k]; return Object.assign({}, v, { id: k });
+    }).sort(function(a, b) { return (a.order || 0) - (b.order || 0); });
+
+    banners = Object.keys(bRaw).map(function(k) {
+      var v = bRaw[k]; return Object.assign({}, v, { id: k });
+    }).sort(function(a, b) { return (a.order || 0) - (b.order || 0); });
+
+    DB_READY = true;
+  }).catch(function(e) {
+    console.error('DB load error:', e);
+    setStatus('Ошибка загрузки из базы: ' + e.message, 'error');
+    DB_READY = false;
+  });
 }
 
 /* ================= БАННЕРЫ ================= */
@@ -702,29 +753,41 @@ function renderBannersList() {
     row.querySelector('[data-act="edit"]').addEventListener('click', function() { openBannerModal(b); });
     row.querySelector('[data-act="del"]').addEventListener('click', function() {
       if (!confirm('Удалить баннер «' + (b.title || 'без названия') + '»?')) return;
-      banners = banners.filter(function(x) { return x.id !== b.id; });
-      saveJSON(STORAGE_BANNERS, banners); renderBannersList(); renderBanners();
+      dbDelete('banners/' + b.id).then(function() {
+        banners = banners.filter(function(x) { return x.id !== b.id; });
+        renderBannersList(); renderBanners();
+      }).catch(function(e) { toast('Ошибка удаления: ' + e.message, true); });
     });
     row.querySelector('[data-act="toggle"]').addEventListener('click', function() {
-      b.active = b.active === false ? true : false;
-      saveJSON(STORAGE_BANNERS, banners); renderBannersList(); renderBanners();
+      var newActive = b.active === false ? true : false;
+      dbPatch('banners/' + b.id, { active: newActive }).then(function() {
+        b.active = newActive; renderBannersList(); renderBanners();
+      }).catch(function(e) { toast('Ошибка: ' + e.message, true); });
     });
     row.querySelector('[data-act="up"]').addEventListener('click', function() {
       if (idx === 0) return;
-      var tmp = banners[idx - 1]; banners[idx - 1] = banners[idx]; banners[idx] = tmp;
-      saveJSON(STORAGE_BANNERS, banners); renderBannersList(); renderBanners();
+      swapOrder('banners', banners, idx - 1, idx, function() { renderBannersList(); renderBanners(); });
     });
     row.querySelector('[data-act="down"]').addEventListener('click', function() {
       if (idx === banners.length - 1) return;
-      var tmp = banners[idx + 1]; banners[idx + 1] = banners[idx]; banners[idx] = tmp;
-      saveJSON(STORAGE_BANNERS, banners); renderBannersList(); renderBanners();
+      swapOrder('banners', banners, idx, idx + 1, function() { renderBannersList(); renderBanners(); });
     });
     wrap.appendChild(row);
   });
 }
 
-let editingBanner = null;
-let editingBannerImg = '';
+function swapOrder(collName, arr, idxA, idxB, cb) {
+  var a = arr[idxA], b = arr[idxB];
+  var orderA = a.order || 0, orderB = b.order || 0;
+  Promise.all([
+    dbPatch(collName + '/' + a.id, { order: orderB }),
+    dbPatch(collName + '/' + b.id, { order: orderA })
+  ]).then(function() {
+    a.order = orderB; b.order = orderA;
+    arr[idxA] = b; arr[idxB] = a;
+    if (cb) cb();
+  }).catch(function(e) { toast('Ошибка: ' + e.message, true); });
+}
 
 function fillBannerSectionOptions(selectedKey) {
   var sel = $('#bfLinkSection'); if (!sel) return;
@@ -791,22 +854,30 @@ function saveBanner() {
   if (!title && !editingBannerImg) { toast('Добавьте заголовок или картинку', true); return; }
 
   var data = {
-    id: editingBanner ? editingBanner.id : uniqueBannerId(),
     title: title, sub: sub,
     link: link, linkSection: linkSection,
     active: $('#bfActive').checked,
-    img: $('#bfImgUrl').value.trim() || editingBannerImg || ''
+    img: $('#bfImgUrl').value.trim() || editingBannerImg || '',
+    order: editingBanner ? (editingBanner.order || 0) : banners.length
   };
 
+  var promise;
   if (editingBanner) {
-    var idx = banners.findIndex(function(b) { return b.id === editingBanner.id; });
-    if (idx !== -1) banners[idx] = data;
+    promise = dbPatch('banners/' + editingBanner.id, data).then(function() {
+      var idx = banners.findIndex(function(b) { return b.id === editingBanner.id; });
+      if (idx !== -1) banners[idx] = Object.assign({}, banners[idx], data);
+    });
   } else {
-    banners.push(data);
+    var id = uniqueBannerId();
+    promise = dbSet('banners/' + id, data).then(function() {
+      banners.push(Object.assign({ id: id }, data));
+    });
   }
-  saveJSON(STORAGE_BANNERS, banners);
-  closeBannerModal();
-  renderBannersList(); renderBanners();
+  promise.then(function() {
+    closeBannerModal();
+    renderBannersList(); renderBanners();
+    toast('Баннер сохранён');
+  }).catch(function(e) { toast('Ошибка сохранения: ' + e.message, true); });
 }
 
 /* ================= КАТАЛОГ ================= */
@@ -867,8 +938,8 @@ function renderGrid() {
 }
 
 /* ================= СТРАНИЦА ТОВАРА ================= */
-let currentProduct = null;
-let currentSelections = {};
+var currentProduct = null;
+var currentSelections = {};
 
 function openProductView(productId) {
   var p = products.find(function(x) { return x.id === productId; });
@@ -983,8 +1054,8 @@ function addFromProductView() {
 }
 
 /* ================= КОРЗИНА ================= */
-function saveCart() { saveJSON(STORAGE_CART, cart); }
-function saveCustomer() { saveJSON(STORAGE_CUSTOMER, customer); }
+function saveCart() { try { localStorage.setItem(STORAGE_CART, JSON.stringify(cart)); } catch (e) {} }
+function saveCustomer() { try { localStorage.setItem(STORAGE_CUSTOMER, JSON.stringify(customer)); } catch (e) {} }
 function cartKey(id, flavor) { return id + '::' + (flavor || ''); }
 
 function addToCart(productId, flavor, qty, silent) {
@@ -1124,14 +1195,30 @@ function checkout() {
   if (!validateCustomer()) { toast('Заполните обязательные поля', true); return; }
   customer = readCustomerForm(); saveCustomer();
   var text = buildOrderText();
-  var url = 'https://t.me/' + TG_USERNAME + '?text=' + encodeURIComponent(text);
-  try { localStorage.setItem(STORAGE_COMMENT, $('#orderComment').value.trim()); } catch (e) {}
-  toast('Открываю Telegram...');
-  var win = null;
-  try { win = window.open(url, '_blank'); } catch (e) { win = null; }
-  if (!win) window.location.href = url;
-  cart = []; saveCart(); renderCart();
-  setTimeout(function() { closeCart(); }, 700);
+
+  var orderId = 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  var orderData = {
+    customer: customer,
+    items: cart.map(function(i) {
+      var p = products.find(function(x) { return x.id === i.id; });
+      return { productId: i.id, name: p ? p.name : '?', flavor: i.flavor || '', qty: i.qty, price: p ? p.price : 0 };
+    }),
+    total: cartTotalPrice(),
+    comment: $('#orderComment').value.trim(),
+    createdAt: Date.now()
+  };
+
+  dbSet('orders/' + orderId, orderData).then(function() {
+    var url = 'https://t.me/' + TG_USERNAME + '?text=' + encodeURIComponent(text);
+    toast('Открываю Telegram...');
+    var win = null;
+    try { win = window.open(url, '_blank'); } catch (e) { win = null; }
+    if (!win) window.location.href = url;
+    cart = []; saveCart(); renderCart();
+    setTimeout(function() { closeCart(); }, 700);
+  }).catch(function(e) {
+    toast('Ошибка сохранения заказа: ' + e.message, true);
+  });
 }
 
 /* ================= АДМИНКА ================= */
@@ -1153,25 +1240,26 @@ function renderSections() {
     nameInput.addEventListener('change', function() {
       var newName = nameInput.value.trim();
       if (!newName) { nameInput.value = sec.name; return; }
-      sec.name = newName; saveJSON(STORAGE_SECTIONS, sections);
-      renderFilters(); renderGrid(); renderProductsList();
+      dbPatch('sections/' + sec.id, { name: newName }).then(function() {
+        sec.name = newName;
+        renderFilters(); renderGrid(); renderProductsList();
+      }).catch(function(e) { toast('Ошибка: ' + e.message, true); });
     });
     item.querySelector('[data-act="up"]').addEventListener('click', function() {
       if (idx === 0) return;
-      var tmp = sections[idx - 1]; sections[idx - 1] = sections[idx]; sections[idx] = tmp;
-      saveJSON(STORAGE_SECTIONS, sections); renderSections(); renderFilters(); renderGrid();
+      swapOrder('sections', sections, idx - 1, idx, function() { renderSections(); renderFilters(); renderGrid(); });
     });
     item.querySelector('[data-act="down"]').addEventListener('click', function() {
       if (idx === sections.length - 1) return;
-      var tmp = sections[idx + 1]; sections[idx + 1] = sections[idx]; sections[idx] = tmp;
-      saveJSON(STORAGE_SECTIONS, sections); renderSections(); renderFilters(); renderGrid();
+      swapOrder('sections', sections, idx, idx + 1, function() { renderSections(); renderFilters(); renderGrid(); });
     });
     item.querySelector('[data-act="del"]').addEventListener('click', function() {
       if (!confirm('Удалить раздел «' + sec.name + '»?')) return;
-      sections = sections.filter(function(s) { return s.key !== sec.key; });
-      saveJSON(STORAGE_SECTIONS, sections);
-      if (activeFilter === sec.key) activeFilter = 'all';
-      renderSections(); renderFilters(); renderGrid(); renderProductsList();
+      dbDelete('sections/' + sec.id).then(function() {
+        sections = sections.filter(function(s) { return s.id !== sec.id; });
+        if (activeFilter === sec.key) activeFilter = 'all';
+        renderSections(); renderFilters(); renderGrid(); renderProductsList();
+      }).catch(function(e) { toast('Ошибка: ' + e.message, true); });
     });
     wrap.appendChild(item);
   });
@@ -1191,18 +1279,16 @@ function renderProductsList() {
     row.querySelector('[data-act="edit"]').addEventListener('click', function() { openProductModal(p); });
     row.querySelector('[data-act="del"]').addEventListener('click', function() {
       if (!confirm('Удалить товар «' + p.name + '»?')) return;
-      products = products.filter(function(x) { return x.id !== p.id; });
-      cart = cart.filter(function(i) { return i.id !== p.id; });
-      saveJSON(STORAGE_PRODUCTS, products); saveCart();
-      renderProductsList(); renderGrid(); renderCart();
+      dbDelete('products/' + p.id).then(function() {
+        products = products.filter(function(x) { return x.id !== p.id; });
+        cart = cart.filter(function(i) { return i.id !== p.id; });
+        saveCart();
+        renderProductsList(); renderGrid(); renderCart();
+      }).catch(function(e) { toast('Ошибка: ' + e.message, true); });
     });
     wrap.appendChild(row);
   });
 }
-
-let editingProduct = null;
-let editingFlavors = {};
-let editingImgData = '';
 
 function openProductModal(product) {
   editingProduct = product || null;
@@ -1303,7 +1389,6 @@ function saveProduct() {
   });
 
   var data = {
-    id: editingProduct ? editingProduct.id : uniqueProductId(),
     name: name,
     desc: $('#pfDesc').value.trim(),
     price: price,
@@ -1311,28 +1396,40 @@ function saveProduct() {
     stock: Object.assign({}, editingFlavors),
     badge: $('#pfBadge').value.trim(),
     img: $('#pfImgUrl').value.trim() || editingImgData || '',
-    tags: Object.keys(editingFlavors)
+    tags: Object.keys(editingFlavors),
+    order: editingProduct ? (editingProduct.order || 0) : products.length
   };
 
+  var promise;
   if (editingProduct) {
-    var idx = products.findIndex(function(p) { return p.id === editingProduct.id; });
-    if (idx !== -1) products[idx] = data;
+    promise = dbPatch('products/' + editingProduct.id, data).then(function() {
+      var idx = products.findIndex(function(p) { return p.id === editingProduct.id; });
+      if (idx !== -1) products[idx] = Object.assign({}, products[idx], data);
+    });
   } else {
-    products.push(data);
+    var id = uniqueProductId();
+    promise = dbSet('products/' + id, data).then(function() {
+      products.push(Object.assign({ id: id }, data));
+    });
   }
-  saveJSON(STORAGE_PRODUCTS, products);
-  closeProductModal();
-  renderProductsList(); renderFilters(); renderGrid(); renderCart();
+  promise.then(function() {
+    closeProductModal();
+    renderProductsList(); renderFilters(); renderGrid(); renderCart();
+    toast('Товар сохранён');
+  }).catch(function(e) { toast('Ошибка сохранения: ' + e.message, true); });
 }
 
 function addSection() {
   var name = $('#newSectionName').value.trim();
   if (!name) return;
   var key = uniqueKey(slugify(name), sections);
-  sections.push({ key: key, name: name });
-  saveJSON(STORAGE_SECTIONS, sections);
-  $('#newSectionName').value = '';
-  renderSections(); renderFilters(); renderGrid(); renderProductsList();
+  var id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  var data = { key: key, name: name, order: sections.length };
+  dbSet('sections/' + id, data).then(function() {
+    sections.push(Object.assign({ id: id }, data));
+    $('#newSectionName').value = '';
+    renderSections(); renderFilters(); renderGrid(); renderProductsList();
+  }).catch(function(e) { toast('Ошибка: ' + e.message, true); });
 }
 
 function openAdmin() {
@@ -1349,8 +1446,11 @@ function openCatalog() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-/* ================= ИНИЦИАЛИЗАЦИЯ ================= */
+/* ================= СТАРТ ================= */
 document.addEventListener('DOMContentLoaded', function() {
+  try { var c = JSON.parse(localStorage.getItem(STORAGE_CART) || '[]'); if (Array.isArray(c)) cart = c; } catch (e) { cart = []; }
+  try { var cu = JSON.parse(localStorage.getItem(STORAGE_CUSTOMER) || 'null'); if (cu) customer = cu; } catch (e) {}
+
   renderBanners(); renderFilters(); renderGrid(); renderSections(); renderProductsList(); renderBannersList(); renderCart();
   writeCustomerForm(customer);
 
@@ -1476,6 +1576,14 @@ document.addEventListener('DOMContentLoaded', function() {
       if ($('#bannerModal').classList.contains('open')) closeBannerModal();
       if ($('#passModal').classList.contains('open')) $('#passModal').classList.remove('open');
       if ($('#cartPanel').classList.contains('open')) closeCart();
+    }
+  });
+
+  // Загружаем данные из Firebase
+  loadAll().then(function() {
+    if (DB_READY) {
+      renderBanners(); renderFilters(); renderGrid(); renderSections(); renderProductsList(); renderBannersList(); renderCart();
+      setStatus('Данные загружены из базы', 'ok');
     }
   });
 });
