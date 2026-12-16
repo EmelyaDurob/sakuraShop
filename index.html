@@ -43,33 +43,35 @@
     --overlay: rgba(0, 0, 0, 0.7);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  html { scroll-behavior: smooth; }
+  *, *::before, *::after {
+    transition: background-color .3s ease, color .3s ease, border-color .3s ease;
+  }
+  html { scroll-behavior: smooth; transition: background-color .3s ease; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     background: var(--bg);
     color: var(--text);
     min-height: 100vh;
-    transition: background .3s, color .3s;
     position: relative;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
   }
-  #petals { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  body.loading { overflow: hidden; }
+
+  #petals { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; contain: strict; }
   .petal {
     position: absolute; top: -20px; width: 14px; height: 14px; background: var(--petal);
     border-radius: 12px 2px 12px 2px; opacity: 0; animation: fall linear infinite;
-    will-change: transform, opacity;
   }
   .petal::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset -2px -2px 4px rgba(255,255,255,.4); }
   .petal:nth-child(3n) { border-radius: 2px 12px 2px 12px; background: linear-gradient(135deg, var(--petal), var(--accent-soft)); }
-  .petal:nth-child(5n) { border-radius: 50%; opacity: .5; }
   @keyframes fall {
     0%   { transform: translateY(-5vh) translateX(0) rotate(0deg); opacity: 0; }
     8%   { opacity: var(--opacity, .7); }
     85%  { opacity: var(--opacity, .7); }
     100% { transform: translateY(105vh) translateX(var(--drift, 40px)) rotate(540deg); opacity: 0; }
   }
-  .sakura-branch { position: fixed; z-index: 1; pointer-events: none; opacity: .5; transition: opacity .4s; }
+  .sakura-branch { position: fixed; z-index: 1; pointer-events: none; opacity: .5; }
   [data-theme="dark"] .sakura-branch { opacity: .35; }
   .sakura-branch.tl { top: -30px; left: -40px; width: 260px; transform: rotate(-15deg); }
   .sakura-branch.br { bottom: -40px; right: -50px; width: 300px; transform: rotate(165deg); }
@@ -77,14 +79,10 @@
   header {
     position: sticky; top: 0; z-index: 10;
     display: flex; align-items: center; justify-content: space-between;
-    padding: 16px 20px; background: rgba(253, 243, 246, 0.85);
-    border-bottom: 1px solid var(--line); transition: background .3s, border-color .3s;
+    padding: 16px 20px; background: rgba(253, 243, 246, 0.92);
+    border-bottom: 1px solid var(--line);
   }
-  [data-theme="dark"] header { background: rgba(13, 10, 11, 0.85); }
-  @media (hover: hover) and (pointer: fine) {
-    header { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); background: rgba(253, 243, 246, 0.75); }
-    [data-theme="dark"] header { background: rgba(13, 10, 11, 0.75); }
-  }
+  [data-theme="dark"] header { background: rgba(13, 10, 11, 0.92); }
   .logo { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 700; letter-spacing: .5px; }
   .logo svg { width: 26px; height: 26px; flex-shrink: 0; }
   #adminTrigger { cursor: default; user-select: none; }
@@ -92,22 +90,21 @@
   .theme-toggle, .cart-btn {
     background: var(--bg-alt); border: 1px solid var(--line); color: var(--text);
     width: 40px; height: 40px; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
-    font-size: 18px; transition: all .2s; position: relative; touch-action: manipulation;
+    font-size: 18px; position: relative; touch-action: manipulation;
   }
   .theme-toggle:hover, .cart-btn:hover { transform: scale(1.05); border-color: var(--accent); }
   .cart-badge {
     position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; border-radius: 10px;
     background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; padding: 0 5px;
-    opacity: 0; transform: scale(.5); transition: all .2s; pointer-events: none;
+    opacity: 0; transform: scale(.5); pointer-events: none;
   }
   .cart-badge.show { opacity: 1; transform: scale(1); }
   .hero { position: relative; z-index: 2; text-align: center; padding: 80px 20px 60px; overflow: hidden; }
   .hero::before {
     content: ""; position: absolute; top: 10%; left: 50%; width: 520px; height: 520px; transform: translateX(-50%);
     background: radial-gradient(circle, var(--accent-soft) 0%, transparent 65%); opacity: .55; z-index: -1;
-    animation: heroGlow 8s ease-in-out infinite alternate; filter: blur(30px); will-change: transform, opacity;
+    filter: blur(20px);
   }
-  @keyframes heroGlow { from { opacity: .35; transform: translateX(-50%) scale(.95); } to { opacity: .6; transform: translateX(-50%) scale(1.08); } }
   .hero h1 { font-size: clamp(32px, 6vw, 56px); font-weight: 800; letter-spacing: -1px; background: linear-gradient(120deg, var(--accent), var(--accent-soft)); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 16px; }
   .hero p { color: var(--text-soft); font-size: clamp(14px, 2vw, 18px); max-width: 540px; margin: 0 auto; line-height: 1.6; }
   .sakura-divider { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 20px auto 40px; max-width: 320px; color: var(--accent); position: relative; z-index: 2; }
@@ -135,11 +132,11 @@
   }
   .filters { display: flex; gap: 8px; justify-content: flex-start; flex-wrap: wrap; margin-bottom: 30px; }
   @media (min-width: 768px) { .filters { justify-content: center; } }
-  .filter-btn { padding: 10px 20px; border-radius: 30px; border: 1px solid var(--line); background: var(--card); color: var(--text-soft); cursor: pointer; font-size: 14px; font-weight: 600; transition: all .2s; font-family: inherit; touch-action: manipulation; }
+  .filter-btn { padding: 10px 20px; border-radius: 30px; border: 1px solid var(--line); background: var(--card); color: var(--text-soft); cursor: pointer; font-size: 14px; font-weight: 600; font-family: inherit; touch-action: manipulation; }
   .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 4px 12px rgba(232, 139, 166, .3); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; }
   @media (min-width: 768px) { .grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 24px; } }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; position: relative; overflow: hidden; cursor: pointer; touch-action: manipulation; transition: transform .3s, box-shadow .3s, border-color .3s; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; position: relative; overflow: hidden; cursor: pointer; touch-action: manipulation; contain: layout style paint; }
   @media (hover: hover) { .card:hover { transform: translateY(-6px); border-color: var(--accent-soft); box-shadow: 0 18px 40px rgba(232, 139, 166, .25); } }
   .card-img { height: 160px; border-radius: 12px; background: linear-gradient(160deg, var(--bg-alt), var(--accent-soft)); display: grid; place-items: center; margin-bottom: 14px; position: relative; overflow: hidden; }
   @media (min-width: 768px) { .card-img { height: 200px; } }
@@ -161,10 +158,8 @@
   .product-modal { position: fixed; inset: 0; z-index: 100; background: var(--overlay); display: none; align-items: flex-end; justify-content: center; padding: 0; overflow-y: auto; }
   @media (min-width: 768px) { .product-modal { align-items: center; padding: 40px 16px; } }
   .product-modal.open { display: flex; }
-  .product-modal .pm-card { background: var(--card); border: 1px solid var(--line); border-radius: 22px 22px 0 0; width: 100%; max-width: 100%; box-shadow: 0 -10px 40px rgba(0,0,0,.2); display: flex; flex-direction: column; overflow: hidden; animation: slideUp .3s ease-out; max-height: 90vh; }
-  @media (min-width: 768px) { .product-modal .pm-card { flex-direction: row; max-width: 760px; border-radius: 22px; animation: modalIn .3s ease-out; max-height: 85vh; } }
-  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-  @keyframes modalIn { from { opacity: 0; transform: translateY(20px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  .product-modal .pm-card { background: var(--card); border: 1px solid var(--line); border-radius: 22px 22px 0 0; width: 100%; max-width: 100%; box-shadow: 0 -10px 40px rgba(0,0,0,.2); display: flex; flex-direction: column; overflow: hidden; max-height: 90vh; }
+  @media (min-width: 768px) { .product-modal .pm-card { flex-direction: row; max-width: 760px; border-radius: 22px; max-height: 85vh; } }
   .pm-image { position: relative; overflow: hidden; height: 250px; width: 100%; background: linear-gradient(160deg, var(--bg-alt), var(--accent-soft)); display: grid; place-items: center; flex-shrink: 0; }
   @media (min-width: 768px) { .pm-image { width: 50%; height: auto; min-height: 100%; } }
   .pm-image img { width: 100%; height: 100%; object-fit: cover; }
@@ -178,7 +173,7 @@
   .pm-price { font-size: 24px; font-weight: 800; color: var(--accent); margin: 4px 0; }
   .pm-flavors-title { font-size: 13px; font-weight: 700; color: var(--text-soft); margin-top: 8px; }
   .pm-flavors { display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
-  .pm-flavor { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-alt); cursor: pointer; user-select: none; touch-action: manipulation; flex-wrap: wrap; transition: all .2s; }
+  .pm-flavor { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-alt); cursor: pointer; user-select: none; touch-action: manipulation; flex-wrap: wrap; }
   .pm-flavor.active { border-color: var(--accent); background: var(--accent-soft); }
   .pm-flavor.sold-out { opacity: 0.5; cursor: not-allowed; background: var(--line); pointer-events: none; filter: grayscale(1); }
   .pm-flavor.sold-out .fl-qty { display: none !important; }
@@ -289,7 +284,7 @@
   .checkout-btn { padding: 16px; border-radius: 14px; border: none; background: linear-gradient(120deg, var(--accent), #d97a96); color: #fff; font-weight: 700; font-size: 16px; cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 4px; touch-action: manipulation; }
   .checkout-btn:disabled { opacity: .5; cursor: not-allowed; }
   .tg-hint { font-size: 11px; color: var(--text-soft); text-align: center; line-height: 1.4; }
-  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(60px); background: var(--text); color: var(--bg); padding: 12px 20px; border-radius: 12px; font-size: 14px; font-weight: 600; z-index: 999; opacity: 0; transition: all .3s; pointer-events: none; max-width: 90vw; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(60px); background: var(--text); color: var(--bg); padding: 12px 20px; border-radius: 12px; font-size: 14px; font-weight: 600; z-index: 999; opacity: 0; transition: transform .25s, opacity .25s; pointer-events: none; max-width: 90vw; text-align: center; }
   .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
   .toast.error { background: var(--danger); color: #fff; }
   footer { position: relative; z-index: 2; text-align: center; padding: 30px 20px; border-top: 1px solid var(--line); color: var(--text-soft); font-size: 13px; background: var(--bg); }
@@ -306,220 +301,393 @@
   .fb-status.show { display: block; }
   .fb-status.error { background: var(--danger); color: #fff; }
   .fb-status.ok { background: #3a7d44; color: #fff; }
+
+  /* ===== ЗАГРУЗОЧНЫЙ ЭКРАН ===== */
+  #loader {
+    position: fixed; inset: 0; z-index: 2000;
+    background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 24px; padding: 24px;
+    transition: opacity .5s ease, visibility .5s ease;
+    overflow: hidden;
+  }
+  #loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  #loader::before {
+    content: ""; position: absolute; top: 50%; left: 50%;
+    width: 620px; height: 620px; transform: translate(-50%, -50%);
+    background: radial-gradient(circle, var(--accent-soft) 0%, transparent 65%);
+    opacity: .45; filter: blur(40px);
+    pointer-events: none;
+  }
+
+  .loader-petals { position: absolute; inset: 0; overflow: hidden; pointer-events: none; contain: strict; }
+  .loader-petal {
+    position: absolute; top: -30px; width: 14px; height: 14px;
+    background: var(--petal);
+    border-radius: 12px 2px 12px 2px;
+    opacity: 0;
+    animation: loaderFall linear infinite;
+  }
+  .loader-petal::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset -1px -1px 3px rgba(255,255,255,.45); }
+  .loader-petal:nth-child(3n) { border-radius: 2px 12px 2px 12px; background: linear-gradient(135deg, var(--petal), var(--accent-soft)); }
+  @keyframes loaderFall {
+    0%   { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 0; }
+    10%  { opacity: var(--opacity, .55); }
+    85%  { opacity: var(--opacity, .55); }
+    100% { transform: translateY(110vh) translateX(var(--drift, 40px)) rotate(600deg); opacity: 0; }
+  }
+
+  .loader-sakura {
+    position: relative; z-index: 1;
+    width: 140px; height: 140px;
+    animation: sakuraBreathe 4.5s ease-in-out infinite alternate;
+  }
+  @keyframes sakuraBreathe {
+    from { transform: scale(.97); opacity: .95; }
+    to   { transform: scale(1.03); opacity: 1; }
+  }
+  .loader-sakura svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+  .loader-sakura .fl-petal {
+    fill: var(--accent);
+    opacity: .82;
+    animation: petalSoft 3.2s ease-in-out infinite alternate;
+  }
+  .loader-sakura .fl-petal-1 { animation-delay: 0s; }
+  .loader-sakura .fl-petal-2 { animation-delay: .35s; }
+  .loader-sakura .fl-petal-3 { animation-delay: .7s; }
+  .loader-sakura .fl-petal-4 { animation-delay: 1.05s; }
+  .loader-sakura .fl-petal-5 { animation-delay: 1.4s; }
+  @keyframes petalSoft {
+    from { opacity: .5; }
+    to   { opacity: .95; }
+  }
+
+  .loader-sakura .fl-center {
+    fill: #ffffff;
+    opacity: .85;
+    animation: centerSoft 2.2s ease-in-out infinite alternate;
+  }
+  @keyframes centerSoft { from { opacity: .5; } to { opacity: .95; } }
+
+  .loader-sakura .fl-ring {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1;
+    opacity: .35;
+    animation: ringSoft 2.6s ease-in-out infinite alternate;
+  }
+  @keyframes ringSoft {
+    from { opacity: .18; }
+    to   { opacity: .55; }
+  }
+
+  .loader-title {
+    position: relative; z-index: 1;
+    font-size: clamp(22px, 4vw, 30px); font-weight: 800;
+    letter-spacing: .5px;
+    background: linear-gradient(120deg, var(--accent), var(--accent-soft));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    text-align: center;
+  }
+  .loader-sub {
+    position: relative; z-index: 1;
+    font-size: 14px; color: var(--text-soft); font-weight: 600;
+    text-align: center;
+    min-height: 20px;
+  }
+  .loader-dots::after {
+    content: ""; display: inline-block; width: 1.2em; text-align: left;
+    animation: dots 1.4s steps(4, end) infinite;
+  }
+  @keyframes dots {
+    0%   { content: ""; }
+    25%  { content: "."; }
+    50%  { content: ".."; }
+    75%  { content: "..."; }
+    100% { content: ""; }
+  }
+  .loader-bar {
+    position: relative; z-index: 1;
+    width: min(240px, 60vw); height: 3px; border-radius: 4px;
+    background: rgba(232, 139, 166, 0.15); overflow: hidden;
+  }
+  .loader-bar::before {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, var(--accent), var(--accent-soft), var(--accent), transparent);
+    background-size: 200% 100%;
+    animation: barMove 1.6s linear infinite;
+  }
+  @keyframes barMove {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
 </style>
 </head>
 <body>
-  <div class="fb-status" id="fbStatus"></div>
-  <div id="petals" aria-hidden="true"></div>
-  <svg class="sakura-branch tl" viewBox="0 0 200 160" fill="none" aria-hidden="true">
-    <path d="M0 10 Q60 40 110 30 Q150 24 190 50" stroke="var(--accent)" stroke-width="2" opacity=".5"/>
-    <path d="M60 40 Q80 70 100 90" stroke="var(--accent)" stroke-width="1.5" opacity=".4"/>
-    <path d="M110 30 Q120 60 140 75" stroke="var(--accent)" stroke-width="1.5" opacity=".4"/>
-    <g fill="var(--petal)"><circle cx="190" cy="50" r="7" opacity=".8"/><circle cx="184" cy="42" r="5" opacity=".6"/><circle cx="196" cy="44" r="4" opacity=".7"/><circle cx="100" cy="90" r="6" opacity=".7"/><circle cx="94" cy="83" r="4" opacity=".5"/><circle cx="140" cy="75" r="5" opacity=".6"/><circle cx="60" cy="40" r="5" opacity=".6"/><circle cx="54" cy="34" r="3.5" opacity=".5"/></g>
-  </svg>
-  <svg class="sakura-branch br" viewBox="0 0 200 160" fill="none" aria-hidden="true">
-    <path d="M0 10 Q60 40 110 30 Q150 24 190 50" stroke="var(--accent)" stroke-width="2" opacity=".5"/>
-    <path d="M60 40 Q80 70 100 90" stroke="var(--accent)" stroke-width="1.5" opacity=".4"/>
-    <path d="M110 30 Q120 60 140 75" stroke="var(--accent)" stroke-width="1.5" opacity=".4"/>
-    <g fill="var(--petal)"><circle cx="190" cy="50" r="7" opacity=".8"/><circle cx="184" cy="42" r="5" opacity=".6"/><circle cx="196" cy="44" r="4" opacity=".7"/><circle cx="100" cy="90" r="6" opacity=".7"/><circle cx="94" cy="83" r="4" opacity=".5"/><circle cx="140" cy="75" r="5" opacity=".6"/><circle cx="60" cy="40" r="5" opacity=".6"/></g>
-  </svg>
-  <header>
-    <div class="logo">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-        <path d="M12 3c-2 3-5 3-5 6 0 2 2 3 5 3s5-1 5-3c0-3-3-3-5-6z"/>
-        <path d="M12 21c-3-2-6-5-6-8M12 21c3-2 6-5 6-8"/>
-        <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>
+
+<!-- ===== ЗАГРУЗОЧНЫЙ ЭКРАН ===== -->
+<div id="loader" role="status" aria-live="polite">
+  <div class="loader-petals" id="loaderPetals" aria-hidden="true"></div>
+
+  <div class="loader-sakura" aria-hidden="true">
+    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <g>
+        <path class="fl-petal fl-petal-1" d="M50 50 C 43 38, 43 22, 50 10 C 57 22, 57 38, 50 50 Z"/>
+        <path class="fl-petal fl-petal-2" d="M50 50 C 43 38, 43 22, 50 10 C 57 22, 57 38, 50 50 Z" transform="rotate(72 50 50)"/>
+        <path class="fl-petal fl-petal-3" d="M50 50 C 43 38, 43 22, 50 10 C 57 22, 57 38, 50 50 Z" transform="rotate(144 50 50)"/>
+        <path class="fl-petal fl-petal-4" d="M50 50 C 43 38, 43 22, 50 10 C 57 22, 57 38, 50 50 Z" transform="rotate(216 50 50)"/>
+        <path class="fl-petal fl-petal-5" d="M50 50 C 43 38, 43 22, 50 10 C 57 22, 57 38, 50 50 Z" transform="rotate(288 50 50)"/>
+      </g>
+      <circle class="fl-ring" cx="50" cy="50" r="14"/>
+      <circle class="fl-center" cx="50" cy="50" r="5"/>
+    </svg>
+  </div>
+
+  <div class="loader-title">Sakura Vape</div>
+  <div class="loader-sub"><span id="loaderSub">Связываемся с Sakura</span><span class="loader-dots"></span></div>
+  <div class="loader-bar" aria-hidden="true"></div>
+</div>
+
+<div class="fb-status" id="fbStatus"></div>
+<div id="petals" aria-hidden="true"></div>
+<svg class="sakura-branch tl" viewBox="0 0 200 160" fill="none" aria-hidden="true">
+  <path d="M0 10 Q60 40 110 30 Q150 24 190 50" stroke="var(--accent)" stroke-width="2" opacity=".5"/>
+  <path d="M60 40 Q80 70 100 90" stroke="var(--accent)" stroke-width="1.5" opacity=".4"/>
+  <path d="M110 30 Q120 60 140 75" stroke="var(--accent)" stroke-width="1.5" opacity=".4"/>
+  <g fill="var(--petal)"><circle cx="190" cy="50" r="7" opacity=".8"/><circle cx="184" cy="42" r="5" opacity=".6"/><circle cx="196" cy="44" r="4" opacity=".7"/><circle cx="100" cy="90" r="6" opacity=".7"/><circle cx="94" cy="83" r="4" opacity=".5"/><circle cx="140" cy="75" r="5" opacity=".6"/><circle cx="60" cy="40" r="5" opacity=".6"/><circle cx="54" cy="34" r="3.5" opacity=".5"/></g>
+</svg>
+<svg class="sakura-branch br" viewBox="0 0 200 160" fill="none" aria-hidden="true">
+  <path d="M0 10 Q60 40 110 30 Q150 24 190 50" stroke="var(--accent)" stroke-width="2" opacity=".5"/>
+  <path d="M60 40 Q80 70 100 90" stroke="var(--accent)" stroke-width="1.5" opacity=".4"/>
+  <path d="M110 30 Q120 60 140 75" stroke="var(--accent)" stroke-width="1.5" opacity=".4"/>
+  <g fill="var(--petal)"><circle cx="190" cy="50" r="7" opacity=".8"/><circle cx="184" cy="42" r="5" opacity=".6"/><circle cx="196" cy="44" r="4" opacity=".7"/><circle cx="100" cy="90" r="6" opacity=".7"/><circle cx="94" cy="83" r="4" opacity=".5"/><circle cx="140" cy="75" r="5" opacity=".6"/><circle cx="60" cy="40" r="5" opacity=".6"/></g>
+</svg>
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+      <path d="M12 3c-2 3-5 3-5 6 0 2 2 3 5 3s5-1 5-3c0-3-3-3-5-6z"/>
+      <path d="M12 21c-3-2-6-5-6-8M12 21c3-2 6-5 6-8"/>
+      <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>
+    </svg>
+    <span id="adminTrigger">Sakura</span> Vape
+  </div>
+  <nav>
+    <button class="theme-toggle" id="themeToggle" aria-label="Сменить тему">🌙</button>
+    <button class="cart-btn" id="cartBtn" aria-label="Корзина">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>
+        <path d="M3 4h2l2.4 12.2a1.6 1.6 0 0 0 1.6 1.3h8.6a1.6 1.6 0 0 0 1.6-1.3L21 8H6"/>
       </svg>
-      <span id="adminTrigger">Sakura</span> Vape
-    </div>
-    <nav>
-      <button class="theme-toggle" id="themeToggle" aria-label="Сменить тему">🌙</button>
-      <button class="cart-btn" id="cartBtn" aria-label="Корзина">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
-          <circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>
-          <path d="M3 4h2l2.4 12.2a1.6 1.6 0 0 0 1.6 1.3h8.6a1.6 1.6 0 0 0 1.6-1.3L21 8H6"/>
-        </svg>
-        <span class="cart-badge" id="cartBadge">0</span>
-      </button>
-    </nav>
-  </header>
-  <section class="hero" id="hero">
-    <h1>Цветение вкуса</h1>
-    <p>Нежная коллекция вейпов и жидкостей, вдохновлённая весенней сакурой. Мягкие оттенки, лёгкие ноты, чистое удовольствие.</p>
-    <div class="sakura-divider"></div>
-  </section>
-  <main id="catalog">
-    <div class="banners" id="banners"></div>
-    <div class="filters" id="filters"></div>
-    <div class="grid" id="grid"></div>
-  </main>
-  <section id="admin">
-    <div class="admin-head">
-      <div><h2>Админ-панель</h2><p>Управление товарами, разделами и баннерами</p></div>
-      <button class="btn" id="backToCatalog">← В каталог</button>
-    </div>
-    <div class="tabs">
-      <button class="tab active" data-tab="products">Товары</button>
-      <button class="tab" data-tab="sections">Разделы</button>
-      <button class="tab" data-tab="banners">Баннеры</button>
-    </div>
-    <div id="tab-products">
-      <div class="admin-panel">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
-          <h3 style="margin:0;">Все товары</h3>
-          <button class="btn btn-primary" id="addProductBtn">+ Добавить</button>
-        </div>
-        <div class="products-list" id="productsList"></div>
+      <span class="cart-badge" id="cartBadge">0</span>
+    </button>
+  </nav>
+</header>
+<section class="hero" id="hero">
+  <h1>Цветение вкуса</h1>
+  <p>Нежная коллекция вейпов и жидкостей, вдохновлённая весенней сакурой. Мягкие оттенки, лёгкие ноты, чистое удовольствие.</p>
+  <div class="sakura-divider"></div>
+</section>
+<main id="catalog">
+  <div class="banners" id="banners"></div>
+  <div class="filters" id="filters"></div>
+  <div class="grid" id="grid"></div>
+</main>
+<section id="admin">
+  <div class="admin-head">
+    <div><h2>Админ-панель</h2><p>Управление товарами, разделами и баннерами</p></div>
+    <button class="btn" id="backToCatalog">← В каталог</button>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-tab="products">Товары</button>
+    <button class="tab" data-tab="sections">Разделы</button>
+    <button class="tab" data-tab="banners">Баннеры</button>
+  </div>
+  <div id="tab-products">
+    <div class="admin-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+        <h3 style="margin:0;">Все товары</h3>
+        <button class="btn btn-primary" id="addProductBtn">+ Добавить</button>
       </div>
-    </div>
-    <div id="tab-sections" style="display:none;">
-      <div class="admin-panel">
-        <h3>Добавить раздел</h3>
-        <div class="form-row">
-          <input type="text" id="newSectionName" placeholder="Название" maxlength="40">
-          <button class="btn btn-primary" id="addSectionBtn">Добавить</button>
-        </div>
-      </div>
-      <div class="admin-panel">
-        <h3>Разделы каталога</h3>
-        <div class="sections-list" id="sectionsList"></div>
-      </div>
-    </div>
-    <div id="tab-banners" style="display:none;">
-      <div class="admin-panel">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
-          <h3 style="margin:0;">Баннеры на главной</h3>
-          <button class="btn btn-primary" id="addBannerBtn">+ Добавить баннер</button>
-        </div>
-        <div class="banners-list" id="bannersList"></div>
-      </div>
-    </div>
-  </section>
-  <div class="modal-backdrop" id="productModal">
-    <div class="modal">
-      <div class="modal-head"><h3 id="modalTitle">Товар</h3><button class="icon-btn" id="closeModal">✕</button></div>
-      <div class="modal-body">
-        <div class="field"><label>Название</label><input type="text" id="pfName" maxlength="60"></div>
-        <div class="field">
-          <label>Картинка</label>
-          <div class="img-preview" id="imgPreview"></div>
-          <div class="img-actions">
-            <input type="url" id="pfImgUrl" placeholder="URL..." style="flex:1; padding:10px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-size:13px; outline:none;">
-            <button class="btn btn-sm" id="pickFileBtn">Галерея</button>
-            <button class="btn btn-sm" id="clearImgBtn">Очистить</button>
-            <input type="file" accept="image/*" class="file-input" id="imgFileInput">
-          </div>
-        </div>
-        <div class="field"><label>Раздел</label><select id="pfSection"></select></div>
-        <div class="field">
-          <label>Вкусы и остатки (шт.)</label>
-          <div class="tags-editor" id="tagsEditor"></div>
-          <div class="form-row" style="margin-top:8px; gap:8px;">
-            <input type="text" id="newFlavorInput" placeholder="Название вкуса (напр. Сакура)" maxlength="30" style="flex:2; min-width:140px;">
-            <input type="number" id="newFlavorQty" placeholder="Кол-во" min="0" value="10" style="flex:1; min-width:80px;">
-            <button type="button" class="btn btn-primary" id="addFlavorBtn">+ Добавить вкус</button>
-          </div>
-          <span style="font-size:11px; color:var(--text-soft); margin-top:4px;">Если остаток 0 — вкус на сайте станет серым.</span>
-        </div>
-        <div class="field-row">
-          <div class="field"><label>Цена, ₽</label><input type="number" id="pfPrice" min="0"></div>
-          <div class="field"><label>Бейдж</label><input type="text" id="pfBadge" maxlength="20"></div>
-        </div>
-        <div class="field"><label>Описание</label><textarea id="pfDesc" maxlength="300"></textarea></div>
-      </div>
-      <div class="modal-foot"><button class="btn" id="cancelModal">Отмена</button><button class="btn btn-primary" id="saveProductBtn">Сохранить</button></div>
+      <div class="products-list" id="productsList"></div>
     </div>
   </div>
-  <div class="modal-backdrop" id="bannerModal">
-    <div class="modal">
-      <div class="modal-head"><h3 id="bannerModalTitle">Баннер</h3><button class="icon-btn" id="closeBannerModal">✕</button></div>
-      <div class="modal-body">
-        <div class="field">
-          <label>Картинка</label>
-          <div class="img-preview" id="bannerImgPreview"></div>
-          <div class="img-actions">
-            <input type="url" id="bfImgUrl" placeholder="URL..." style="flex:1; padding:10px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-size:13px; outline:none;">
-            <button class="btn btn-sm" id="bannerPickFileBtn">Галерея</button>
-            <button class="btn btn-sm" id="bannerClearImgBtn">Очистить</button>
-            <input type="file" accept="image/*" class="file-input" id="bannerImgFileInput">
-          </div>
-        </div>
-        <div class="field"><label>Заголовок</label><input type="text" id="bfTitle" maxlength="60"></div>
-        <div class="field"><label>Подзаголовок</label><input type="text" id="bfSub" maxlength="120"></div>
-        <div class="field">
-          <label>Переход по клику</label>
-          <select id="bfLinkType" style="margin-bottom:8px;">
-            <option value="none">— Без перехода —</option>
-            <option value="section">Раздел каталога</option>
-            <option value="url">Внешняя ссылка</option>
-          </select>
-          <select id="bfLinkSection" style="display:none;"><option value="">— Выберите раздел —</option></select>
-          <input type="url" id="bfLink" placeholder="https://..." style="display:none;">
-        </div>
-        <div class="field">
-          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-            <input type="checkbox" id="bfActive" checked style="width:auto;"> Активен
-          </label>
-        </div>
+  <div id="tab-sections" style="display:none;">
+    <div class="admin-panel">
+      <h3>Добавить раздел</h3>
+      <div class="form-row">
+        <input type="text" id="newSectionName" placeholder="Название" maxlength="40">
+        <button class="btn btn-primary" id="addSectionBtn">Добавить</button>
       </div>
-      <div class="modal-foot"><button class="btn" id="cancelBannerModal">Отмена</button><button class="btn btn-primary" id="saveBannerBtn">Сохранить</button></div>
+    </div>
+    <div class="admin-panel">
+      <h3>Разделы каталога</h3>
+      <div class="sections-list" id="sectionsList"></div>
     </div>
   </div>
-  <div class="modal-backdrop" id="passModal">
-    <div class="modal" style="max-width: 340px;">
-      <div class="modal-head"><h3>Пароль</h3><button class="icon-btn" id="closePassModal">✕</button></div>
-      <div class="modal-body">
-        <div class="field"><label>Введите пароль</label><input type="password" id="passInput"></div>
-        <div id="passError" style="color: var(--danger); font-size: 13px; font-weight: 600; display: none;">Неверный пароль</div>
+  <div id="tab-banners" style="display:none;">
+    <div class="admin-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+        <h3 style="margin:0;">Баннеры на главной</h3>
+        <button class="btn btn-primary" id="addBannerBtn">+ Добавить баннер</button>
       </div>
-      <div class="modal-foot"><button class="btn" id="cancelPassModal">Отмена</button><button class="btn btn-primary" id="submitPassBtn">Войти</button></div>
+      <div class="banners-list" id="bannersList"></div>
     </div>
   </div>
-  <div class="product-modal" id="productView">
-    <div class="pm-card">
-      <div class="pm-image">
-        <button class="pm-close" id="pmClose">✕</button>
-        <div id="pmImageBox" style="width:100%;height:100%;display:grid;place-items:center;"></div>
-        <span class="badge" id="pmBadge" style="display:none;"></span>
-      </div>
-      <div class="pm-content">
-        <div class="pm-cat" id="pmCat"></div>
-        <h2 class="pm-title" id="pmTitle"></h2>
-        <p class="pm-desc" id="pmDesc"></p>
-        <div class="pm-price" id="pmPrice"></div>
-        <div class="pm-flavors-title" id="pmFlavorsTitle">Выберите вкусы</div>
-        <div class="pm-flavors" id="pmFlavors"></div>
-        <div class="pm-actions"><button class="btn btn-primary" id="pmAddBtn">Добавить в корзину</button></div>
-      </div>
-    </div>
-  </div>
-  <div class="cart-overlay" id="cartOverlay"></div>
-  <aside class="cart-panel" id="cartPanel">
-    <div class="cart-head"><h3>Корзина</h3><button class="icon-btn" id="closeCart">✕</button></div>
-    <div class="cart-items" id="cartItems"></div>
-    <div class="cart-foot" id="cartFoot">
-      <div class="cart-total-row"><span>Итого:</span><span class="total-val" id="cartTotal">0 ₽</span></div>
-      <div class="cart-form">
-        <div class="cart-field" id="cfNameWrap"><label>Имя *</label><input type="text" id="cfName"><span class="err-msg">Укажите имя</span></div>
-        <div class="cart-field" id="cfPhoneWrap"><label>Телефон *</label><input type="tel" id="cfPhone"><span class="err-msg">Укажите телефон</span></div>
-        <div class="cart-field" id="cfDeliveryWrap">
-          <label>Способ получения</label>
-          <div class="delivery-toggle">
-            <label class="active" id="dPickupLabel"><input type="radio" name="delivery" value="pickup" checked> Самовывоз</label>
-            <label id="dDeliveryLabel"><input type="radio" name="delivery" value="delivery"> Доставка</label>
-          </div>
+</section>
+<div class="modal-backdrop" id="productModal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="modalTitle">Товар</h3><button class="icon-btn" id="closeModal">✕</button></div>
+    <div class="modal-body">
+      <div class="field"><label>Название</label><input type="text" id="pfName" maxlength="60"></div>
+      <div class="field">
+        <label>Картинка (URL)</label>
+        <div class="img-preview" id="imgPreview"></div>
+        <div class="img-actions">
+          <input type="url" id="pfImgUrl" placeholder="https://... (ссылка на картинку)" style="flex:1; padding:10px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-size:13px; outline:none;">
+          <button class="btn btn-sm" id="clearImgBtn">Очистить</button>
         </div>
-        <div class="cart-field" id="cfAddressWrap" style="display: none;"><label>Адрес *</label><input type="text" id="cfAddress"><span class="err-msg">Укажите адрес</span></div>
-        <div class="cart-field"><label>Комментарий</label><textarea id="orderComment"></textarea></div>
+        <span style="font-size:11px; color:var(--text-soft); margin-top:4px; line-height:1.4;">
+          Вставь ссылку на картинку. Загрузить файл можно на бесплатный хостинг (imgur.com, postimages.org, catbox.moe) и скопировать прямую ссылку.
+        </span>
       </div>
-      <button class="checkout-btn" id="checkoutBtn">Оформить в Telegram</button>
-      <div class="tg-hint">Заказ откроется в <b>@Sakuramngr</b>, нажмите «Отправить».</div>
+      <div class="field"><label>Раздел</label><select id="pfSection"></select></div>
+      <div class="field">
+        <label>Вкусы и остатки (шт.)</label>
+        <div class="tags-editor" id="tagsEditor"></div>
+        <div class="form-row" style="margin-top:8px; gap:8px;">
+          <input type="text" id="newFlavorInput" placeholder="Название вкуса (напр. Сакура)" maxlength="30" style="flex:2; min-width:140px;">
+          <input type="number" id="newFlavorQty" placeholder="Кол-во" min="0" value="10" style="flex:1; min-width:80px;">
+          <button type="button" class="btn btn-primary" id="addFlavorBtn">+ Добавить вкус</button>
+        </div>
+        <span style="font-size:11px; color:var(--text-soft); margin-top:4px;">Если остаток 0 — вкус на сайте станет серым.</span>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Цена, ₽</label><input type="number" id="pfPrice" min="0"></div>
+        <div class="field"><label>Бейдж</label><input type="text" id="pfBadge" maxlength="20"></div>
+      </div>
+      <div class="field"><label>Описание</label><textarea id="pfDesc" maxlength="300"></textarea></div>
     </div>
-  </aside>
-  <footer>© 2024 Sakura Vape · Сделано с <span class="heart">♥</span></footer>
-  <div class="toast" id="toast"></div>
+    <div class="modal-foot"><button class="btn" id="cancelModal">Отмена</button><button class="btn btn-primary" id="saveProductBtn">Сохранить</button></div>
+  </div>
+</div>
+<div class="modal-backdrop" id="bannerModal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="bannerModalTitle">Баннер</h3><button class="icon-btn" id="closeBannerModal">✕</button></div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Картинка (URL)</label>
+        <div class="img-preview" id="bannerImgPreview"></div>
+        <div class="img-actions">
+          <input type="url" id="bfImgUrl" placeholder="https://... (ссылка на картинку)" style="flex:1; padding:10px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-size:13px; outline:none;">
+          <button class="btn btn-sm" id="bannerClearImgBtn">Очистить</button>
+        </div>
+        <span style="font-size:11px; color:var(--text-soft); margin-top:4px; line-height:1.4;">
+          Вставь ссылку на картинку. Можно загрузить на imgur.com / postimages.org / catbox.moe.
+        </span>
+      </div>
+      <div class="field"><label>Заголовок</label><input type="text" id="bfTitle" maxlength="60"></div>
+      <div class="field"><label>Подзаголовок</label><input type="text" id="bfSub" maxlength="120"></div>
+      <div class="field">
+        <label>Переход по клику</label>
+        <select id="bfLinkType" style="margin-bottom:8px;">
+          <option value="none">— Без перехода —</option>
+          <option value="section">Раздел каталога</option>
+          <option value="url">Внешняя ссылка</option>
+        </select>
+        <select id="bfLinkSection" style="display:none;"><option value="">— Выберите раздел —</option></select>
+        <input type="url" id="bfLink" placeholder="https://..." style="display:none;">
+      </div>
+      <div class="field">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+          <input type="checkbox" id="bfActive" checked style="width:auto;"> Активен
+        </label>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn" id="cancelBannerModal">Отмена</button><button class="btn btn-primary" id="saveBannerBtn">Сохранить</button></div>
+  </div>
+</div>
+<div class="modal-backdrop" id="passModal">
+  <div class="modal" style="max-width: 340px;">
+    <div class="modal-head"><h3>Пароль</h3><button class="icon-btn" id="closePassModal">✕</button></div>
+    <div class="modal-body">
+      <div class="field"><label>Введите пароль</label><input type="password" id="passInput"></div>
+      <div id="passError" style="color: var(--danger); font-size: 13px; font-weight: 600; display: none;">Неверный пароль</div>
+    </div>
+    <div class="modal-foot"><button class="btn" id="cancelPassModal">Отмена</button><button class="btn btn-primary" id="submitPassBtn">Войти</button></div>
+  </div>
+</div>
+<div class="product-modal" id="productView">
+  <div class="pm-card">
+    <div class="pm-image">
+      <button class="pm-close" id="pmClose">✕</button>
+      <div id="pmImageBox" style="width:100%;height:100%;display:grid;place-items:center;"></div>
+      <span class="badge" id="pmBadge" style="display:none;"></span>
+    </div>
+    <div class="pm-content">
+      <div class="pm-cat" id="pmCat"></div>
+      <h2 class="pm-title" id="pmTitle"></h2>
+      <p class="pm-desc" id="pmDesc"></p>
+      <div class="pm-price" id="pmPrice"></div>
+      <div class="pm-flavors-title" id="pmFlavorsTitle">Выберите вкусы</div>
+      <div class="pm-flavors" id="pmFlavors"></div>
+      <div class="pm-actions"><button class="btn btn-primary" id="pmAddBtn">Добавить в корзину</button></div>
+    </div>
+  </div>
+</div>
+<div class="cart-overlay" id="cartOverlay"></div>
+<aside class="cart-panel" id="cartPanel">
+  <div class="cart-head"><h3>Корзина</h3><button class="icon-btn" id="closeCart">✕</button></div>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-foot" id="cartFoot">
+    <div class="cart-total-row"><span>Итого:</span><span class="total-val" id="cartTotal">0 ₽</span></div>
+    <div class="cart-form">
+      <div class="cart-field" id="cfNameWrap"><label>Имя *</label><input type="text" id="cfName"><span class="err-msg">Укажите имя</span></div>
+      <div class="cart-field" id="cfPhoneWrap"><label>Телефон *</label><input type="tel" id="cfPhone"><span class="err-msg">Укажите телефон</span></div>
+      <div class="cart-field" id="cfDeliveryWrap">
+        <label>Способ получения</label>
+        <div class="delivery-toggle">
+          <label class="active" id="dPickupLabel"><input type="radio" name="delivery" value="pickup" checked> Самовывоз</label>
+          <label id="dDeliveryLabel"><input type="radio" name="delivery" value="delivery"> Доставка</label>
+        </div>
+      </div>
+      <div class="cart-field" id="cfAddressWrap" style="display: none;"><label>Адрес *</label><input type="text" id="cfAddress"><span class="err-msg">Укажите адрес</span></div>
+      <div class="cart-field"><label>Комментарий</label><textarea id="orderComment"></textarea></div>
+    </div>
+    <button class="checkout-btn" id="checkoutBtn">Оформить в Telegram</button>
+    <div class="tg-hint">Заказ откроется в <b>@Sakuramngr</b>, нажмите «Отправить».</div>
+  </div>
+</aside>
+<footer>© 2026 Sakura Vape · Сделано с <span class="heart">♥</span></footer>
+<div class="toast" id="toast"></div>
 
 <script>
+/* ================= ЗАГРУЗОЧНЫЙ ЭКРАН: ЛЕПЕСТКИ ================= */
+(function initLoaderPetals() {
+  var layer = document.getElementById('loaderPetals');
+  if (!layer) return;
+  var isMobile = window.innerWidth < 768;
+  var COUNT = isMobile ? 20 : 36;
+  for (var i = 0; i < COUNT; i++) {
+    var p = document.createElement('div');
+    p.className = 'loader-petal';
+    var size = 10 + Math.random() * 14;
+    p.style.width = size + 'px';
+    p.style.height = size + 'px';
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.setProperty('--drift', (Math.random() * 140 - 70) + 'px');
+    p.style.setProperty('--opacity', (0.35 + Math.random() * 0.4).toFixed(2));
+    var duration = 5 + Math.random() * 7;
+    p.style.animationDuration = duration + 's';
+    p.style.animationDelay = -(Math.random() * duration) + 's';
+    if (Math.random() > 0.75) {
+      var shades = ['#f7b8cc', '#f6c6d4', '#f3a6bf', '#fbe8ee'];
+      p.style.background = shades[Math.floor(Math.random() * shades.length)];
+    }
+    layer.appendChild(p);
+  }
+})();
+
 /* ================= FIREBASE REALTIME DATABASE (REST) ================= */
 var DB_URL = 'https://sakurashop-d5838-default-rtdb.firebaseio.com';
 var DB_READY = false;
@@ -537,7 +705,7 @@ function setStatus(msg, type) {
 }
 
 function dbGet(path) {
-  return fetch(DB_URL + '/' + path + '.json')
+  return fetch(DB_URL + '/' + path + '.json', { cache: 'no-store' })
     .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
 }
 function dbSet(path, value) {
@@ -559,11 +727,11 @@ function dbDelete(path) {
     .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
 }
 
-/* ================= ЛЕПЕСТКИ ================= */
+/* ================= ЛЕПЕСТКИ (ОСНОВНОЙ ФОН) ================= */
 (function initPetals() {
   var layer = document.getElementById('petals');
   var isMobile = window.innerWidth < 768;
-  var COUNT = isMobile ? 15 : 28;
+  var COUNT = isMobile ? 14 : 28;
   for (var i = 0; i < COUNT; i++) {
     var p = document.createElement('div');
     p.className = 'petal';
@@ -572,11 +740,10 @@ function dbDelete(path) {
     p.style.height = size + 'px';
     p.style.left = Math.random() * 100 + 'vw';
     p.style.setProperty('--drift', (Math.random() * 120 - 60) + 'px');
-    p.style.setProperty('--opacity', (0.35 + Math.random() * 0.5).toFixed(2));
-    var duration = 8 + Math.random() * 10;
+    p.style.setProperty('--opacity', (0.35 + Math.random() * 0.45).toFixed(2));
+    var duration = 10 + Math.random() * 10;
     p.style.animationDuration = duration + 's';
     p.style.animationDelay = -(Math.random() * duration) + 's';
-    if (!isMobile && Math.random() > 0.7) p.style.filter = 'blur(1px)';
     if (Math.random() > 0.75) {
       var shades = ['#f7b8cc', '#f6c6d4', '#f3a6bf', '#fbe8ee'];
       p.style.background = shades[Math.floor(Math.random() * shades.length)];
@@ -831,13 +998,12 @@ function openBannerModal(banner) {
 function closeBannerModal() {
   $('#bannerModal').classList.remove('open');
   editingBanner = null; editingBannerImg = '';
-  $('#bannerImgFileInput').value = '';
 }
 
 function updateBannerImgPreview(src) {
   var box = $('#bannerImgPreview'); if (!box) return;
   if (src) box.innerHTML = '<img src="' + escapeHtml(src) + '" onerror="this.parentNode.innerHTML=\'<div class=&quot;placeholder&quot;>Ошибка</div>\';">';
-  else box.innerHTML = '<div class="placeholder" style="color:var(--text-soft);font-size:13px;">Нажмите, чтобы выбрать</div>';
+  else box.innerHTML = '<div class="placeholder" style="color:var(--text-soft);font-size:13px;">Вставь ссылку на картинку</div>';
 }
 
 function saveBanner() {
@@ -853,13 +1019,22 @@ function saveBanner() {
   }
   if (!title && !editingBannerImg) { toast('Добавьте заголовок или картинку', true); return; }
 
+  var imgUrl = $('#bfImgUrl').value.trim() || editingBannerImg || '';
+  if (imgUrl.indexOf('data:') === 0 && imgUrl.length > 200000) {
+    toast('Слишком большая картинка в base64. Используй ссылку (URL).', true);
+    return;
+  }
+
   var data = {
     title: title, sub: sub,
     link: link, linkSection: linkSection,
     active: $('#bfActive').checked,
-    img: $('#bfImgUrl').value.trim() || editingBannerImg || '',
+    img: imgUrl,
     order: editingBanner ? (editingBanner.order || 0) : banners.length
   };
+
+  var btn = $('#saveBannerBtn');
+  btn.disabled = true; btn.textContent = 'Сохраняю...';
 
   var promise;
   if (editingBanner) {
@@ -874,10 +1049,14 @@ function saveBanner() {
     });
   }
   promise.then(function() {
+    btn.disabled = false; btn.textContent = 'Сохранить';
     closeBannerModal();
     renderBannersList(); renderBanners();
     toast('Баннер сохранён');
-  }).catch(function(e) { toast('Ошибка сохранения: ' + e.message, true); });
+  }).catch(function(e) {
+    btn.disabled = false; btn.textContent = 'Сохранить';
+    toast('Ошибка сохранения: ' + e.message, true);
+  });
 }
 
 /* ================= КАТАЛОГ ================= */
@@ -1327,13 +1506,12 @@ function openProductModal(product) {
 function closeProductModal() {
   $('#productModal').classList.remove('open');
   editingProduct = null; editingFlavors = {}; editingImgData = '';
-  $('#imgFileInput').value = '';
 }
 
 function updateImgPreview(src) {
   var box = $('#imgPreview'); if (!box) return;
   if (src) box.innerHTML = '<img src="' + escapeHtml(src) + '" onerror="this.parentNode.innerHTML=\'<div class=&quot;placeholder&quot;>Ошибка</div>\';">';
-  else box.innerHTML = '<div class="placeholder" style="color:var(--text-soft);font-size:13px;">Нажмите, чтобы выбрать</div>';
+  else box.innerHTML = '<div class="placeholder" style="color:var(--text-soft);font-size:13px;">Вставь ссылку на картинку</div>';
 }
 
 function renderTagsEditor() {
@@ -1388,6 +1566,12 @@ function saveProduct() {
     if (fl && editingFlavors[fl] !== undefined) editingFlavors[fl] = parseInt(inp.value, 10) || 0;
   });
 
+  var imgUrl = $('#pfImgUrl').value.trim() || editingImgData || '';
+  if (imgUrl.indexOf('data:') === 0 && imgUrl.length > 200000) {
+    toast('Слишком большая картинка в base64. Используй ссылку (URL).', true);
+    return;
+  }
+
   var data = {
     name: name,
     desc: $('#pfDesc').value.trim(),
@@ -1395,10 +1579,13 @@ function saveProduct() {
     section: section,
     stock: Object.assign({}, editingFlavors),
     badge: $('#pfBadge').value.trim(),
-    img: $('#pfImgUrl').value.trim() || editingImgData || '',
+    img: imgUrl,
     tags: Object.keys(editingFlavors),
     order: editingProduct ? (editingProduct.order || 0) : products.length
   };
+
+  var btn = $('#saveProductBtn');
+  btn.disabled = true; btn.textContent = 'Сохраняю...';
 
   var promise;
   if (editingProduct) {
@@ -1413,10 +1600,14 @@ function saveProduct() {
     });
   }
   promise.then(function() {
+    btn.disabled = false; btn.textContent = 'Сохранить';
     closeProductModal();
     renderProductsList(); renderFilters(); renderGrid(); renderCart();
     toast('Товар сохранён');
-  }).catch(function(e) { toast('Ошибка сохранения: ' + e.message, true); });
+  }).catch(function(e) {
+    btn.disabled = false; btn.textContent = 'Сохранить';
+    toast('Ошибка сохранения: ' + e.message, true);
+  });
 }
 
 function addSection() {
@@ -1447,7 +1638,23 @@ function openCatalog() {
 }
 
 /* ================= СТАРТ ================= */
+function hideLoader() {
+  var loader = document.getElementById('loader');
+  if (!loader) return;
+  document.body.classList.remove('loading');
+  loader.classList.add('hidden');
+  setTimeout(function() {
+    if (loader.parentNode) loader.parentNode.removeChild(loader);
+  }, 600);
+}
+
+function setLoaderSub(msg) {
+  var el = document.getElementById('loaderSub');
+  if (el) el.textContent = msg;
+}
+
 document.addEventListener('DOMContentLoaded', function() {
+  document.body.classList.add('loading');
   try { var c = JSON.parse(localStorage.getItem(STORAGE_CART) || '[]'); if (Array.isArray(c)) cart = c; } catch (e) { cart = []; }
   try { var cu = JSON.parse(localStorage.getItem(STORAGE_CUSTOMER) || 'null'); if (cu) customer = cu; } catch (e) {}
 
@@ -1489,14 +1696,6 @@ document.addEventListener('DOMContentLoaded', function() {
   $('#saveBannerBtn').addEventListener('click', saveBanner);
   $('#bfLinkType').addEventListener('change', syncBannerLinkUI);
 
-  $('#bannerPickFileBtn').addEventListener('click', function() { $('#bannerImgFileInput').click(); });
-  $('#bannerImgFileInput').addEventListener('change', function(e) {
-    var file = e.target.files && e.target.files[0];
-    if (!file) return;
-    var reader = new FileReader();
-    reader.onload = function() { editingBannerImg = reader.result; updateBannerImgPreview(editingBannerImg); };
-    reader.readAsDataURL(file);
-  });
   $('#bfImgUrl').addEventListener('input', function(e) {
     var url = e.target.value.trim();
     if (url) { editingBannerImg = url; updateBannerImgPreview(url); }
@@ -1504,7 +1703,6 @@ document.addEventListener('DOMContentLoaded', function() {
   $('#bannerClearImgBtn').addEventListener('click', function() {
     editingBannerImg = ''; $('#bfImgUrl').value = ''; updateBannerImgPreview('');
   });
-  $('#bannerImgPreview').addEventListener('click', function() { $('#bannerImgFileInput').click(); });
 
   $('#addFlavorBtn').addEventListener('click', function() {
     var nameInput = $('#newFlavorInput'), qtyInput = $('#newFlavorQty');
@@ -1522,14 +1720,6 @@ document.addEventListener('DOMContentLoaded', function() {
     if (e.key === 'Enter') { e.preventDefault(); $('#addFlavorBtn').click(); }
   });
 
-  $('#pickFileBtn').addEventListener('click', function() { $('#imgFileInput').click(); });
-  $('#imgFileInput').addEventListener('change', function(e) {
-    var file = e.target.files && e.target.files[0];
-    if (!file) return;
-    var reader = new FileReader();
-    reader.onload = function() { editingImgData = reader.result; updateImgPreview(editingImgData); };
-    reader.readAsDataURL(file);
-  });
   $('#pfImgUrl').addEventListener('input', function(e) {
     var url = e.target.value.trim();
     if (url) { editingImgData = url; updateImgPreview(url); }
@@ -1537,7 +1727,6 @@ document.addEventListener('DOMContentLoaded', function() {
   $('#clearImgBtn').addEventListener('click', function() {
     editingImgData = ''; $('#pfImgUrl').value = ''; updateImgPreview('');
   });
-  $('#imgPreview').addEventListener('click', function() { $('#imgFileInput').click(); });
 
   $('#addSectionBtn').addEventListener('click', addSection);
   $('#newSectionName').addEventListener('keydown', function(e) {
@@ -1579,14 +1768,18 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   });
 
-  // Загружаем данные из Firebase
+  setLoaderSub('Связываемся с Sakura');
   loadAll().then(function() {
     if (DB_READY) {
       renderBanners(); renderFilters(); renderGrid(); renderSections(); renderProductsList(); renderBannersList(); renderCart();
-      setStatus('Данные загружены из базы', 'ok');
+      setLoaderSub('Расцветаем…');
+      setTimeout(hideLoader, 350);
+    } else {
+      setLoaderSub('Не удалось связаться с базой');
+      setTimeout(hideLoader, 1500);
     }
   });
 });
 </script>
 </body>
-</html>
+  </html>
